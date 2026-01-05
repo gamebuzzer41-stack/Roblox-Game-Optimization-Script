@@ -1,0 +1,1074 @@
+-- ═══════════════════════════════════════════════════════════════
+-- ULTRA ADVANCED NUCLEAR FPS OPTIMIZER FOR EXECUTORS
+-- Compatible with: Synapse, Script-Ware, Krnl, Fluxus, Electron, Wave
+-- Optimized for: Open World/Roleplay games on Mobile
+-- ═══════════════════════════════════════════════════════════════
+
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local ContentProvider = game:GetService("ContentProvider")
+local Stats = game:GetService("Stats")
+local CoreGui = game:GetService("CoreGui")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-- ═══════════════════════════════════════════════════════════════
+-- ADVANCED CONFIGURATION
+-- ═══════════════════════════════════════════════════════════════
+
+local CONFIG = {
+    -- Performance Targets
+    TARGET_FPS = 60,
+    MIN_ACCEPTABLE_FPS = 30,
+    -- Render Distances (Studs)
+    MAX_RENDER_DISTANCE = 100,
+    PLAYER_RENDER_DISTANCE = 120,
+    PARTICLE_RENDER_DISTANCE = 80,
+    MESH_DETAIL_DISTANCE = 60,
+    -- LOD Zones
+    LOD_ULTRA_CLOSE = 30,
+    LOD_CLOSE = 60,
+    LOD_MID = 100,
+    LOD_FAR = 150,
+    -- Update Intervals (seconds)
+    LOD_UPDATE_INTERVAL = 0.25,
+    PLAYER_UPDATE_INTERVAL = 0.5,
+    MEMORY_CLEANUP_INTERVAL = 120,
+    QUALITY_ADJUST_INTERVAL = 3,
+    STATS_UPDATE_INTERVAL = 0.5,
+    -- Destruction Flags
+    DESTROY_TEXTURES = true,
+    DESTROY_DECALS = true,
+    DESTROY_PARTICLES = true,
+    DESTROY_LIGHTS = true,
+    DESTROY_EFFECTS = true,
+    DESTROY_SHADOWS = true,
+    DESTROY_TERRAIN_DETAILS = true,
+    REMOVE_PLAYER_ACCESSORIES = true,
+    REMOVE_PLAYER_CLOTHING = true,
+    -- Advanced Features
+    FRUSTUM_CULLING = true,
+    OCCLUSION_CULLING = false, -- More CPU intensive
+    BATCH_PROCESSING = true,
+    AUTO_QUALITY_ADJUST = true,
+    AGGRESSIVE_MEMORY_MANAGEMENT = true,
+    FPS_UNLOCKER = true
+}
+
+-- ═══════════════════════════════════════════════════════════════
+-- GLOBALS
+-- ═══════════════════════════════════════════════════════════════
+
+local player = Players.LocalPlayer
+local camera = Workspace.CurrentCamera
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoidRootPart = character:WaitForChild("HumanoidRootPart")
+
+local isMobile = UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+local deviceType = isMobile and "MOBILE" or "DESKTOP"
+
+print("╔═══════════════════════════════════════════════════════════╗")
+print("║     NUCLEAR FPS OPTIMIZER - ULTRA ADVANCED MODE          ║")
+print("║     Device: " .. deviceType .. string.rep(" ", 44 - #deviceType) .. "║")
+print("╚═══════════════════════════════════════════════════════════╝")
+
+-- ═══════════════════════════════════════════════════════════════
+-- PERFORMANCE MONITORING SYSTEM
+-- ═══════════════════════════════════════════════════════════════
+
+local PerformanceMonitor = {
+    fps = 0,
+    ping = 0,
+    memory = 0,
+    cpu = 0,
+    frameCount = 0,
+    lastTime = tick(),
+    fpsHistory = {},
+    lagSpikes = 0,
+    avgFrameTime = 0
+}
+
+function PerformanceMonitor:Update()
+    self.frameCount = self.frameCount + 1
+    local currentTime = tick()
+    local deltaTime = currentTime - self.lastTime
+
+    if deltaTime >= CONFIG.STATS_UPDATE_INTERVAL then
+        self.fps = self.frameCount / deltaTime
+        self.avgFrameTime = deltaTime / self.frameCount
+
+        -- Track FPS history
+        table.insert(self.fpsHistory, self.fps)
+        if #self.fpsHistory > 20 then
+            table.remove(self.fpsHistory, 1)
+        end
+
+        -- Detect lag spikes
+        if self.fps < CONFIG.MIN_ACCEPTABLE_FPS then
+            self.lagSpikes = self.lagSpikes + 1
+        end
+
+        self.frameCount = 0
+        self.lastTime = currentTime
+
+        -- Get system stats
+        self.memory = Stats:GetTotalMemoryUsageMb()
+        self.ping = player:GetNetworkPing() * 1000
+    end
+end
+
+function PerformanceMonitor:GetAverageFPS()
+    local sum = 0
+    for _, fps in ipairs(self.fpsHistory) do
+        sum = sum + fps
+    end
+    return #self.fpsHistory > 0 and (sum / #self.fpsHistory) or self.fps
+end
+
+function PerformanceMonitor:IsPerformancePoor()
+    local avgFps = self:GetAverageFPS()
+    return avgFps < CONFIG.TARGET_FPS * 0.7
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- GRAPHICS NUCLEAR DESTRUCTION
+-- ═══════════════════════════════════════════════════════════════
+
+local GraphicsNuke = {}
+
+function GraphicsNuke:DestroyLighting()
+    local success, err =
+        pcall(
+        function()
+            -- Obliterate all lighting
+            Lighting.GlobalShadows = false
+            Lighting.Outlines = false
+            Lighting.Brightness = 3
+            Lighting.Ambient = Color3.new(1, 1, 1)
+            Lighting.OutdoorAmbient = Color3.new(1, 1, 1)
+            Lighting.ColorShift_Bottom = Color3.new(1, 1, 1)
+            Lighting.ColorShift_Top = Color3.new(1, 1, 1)
+            Lighting.FogEnd = 9e9
+            Lighting.FogStart = 9e9
+            Lighting.Technology = Enum.Technology.Compatibility
+            Lighting.EnvironmentDiffuseScale = 0
+            Lighting.EnvironmentSpecularScale = 0
+            Lighting.ClockTime = 14
+
+            -- Destroy all post-effects
+            for _, effect in pairs(Lighting:GetChildren()) do
+                if
+                    effect:IsA("PostEffect") or effect:IsA("BloomEffect") or effect:IsA("BlurEffect") or
+                        effect:IsA("ColorCorrectionEffect") or
+                        effect:IsA("DepthOfFieldEffect") or
+                        effect:IsA("SunRaysEffect") or
+                        effect:IsA("Atmosphere") or
+                        effect:IsA("Sky") or
+                        effect:IsA("Clouds")
+                 then
+                    effect:Destroy()
+                end
+            end
+        end
+    )
+
+    if success then
+        print("[✓] Lighting system obliterated")
+    else
+        warn("[!] Lighting destruction error:", err)
+    end
+end
+
+function GraphicsNuke:DestroyTerrain()
+    local success, err =
+        pcall(
+        function()
+            local terrain = Workspace:FindFirstChildOfClass("Terrain")
+            if terrain then
+                terrain.Decoration = false
+                terrain.WaterReflectance = 0
+                terrain.WaterTransparency = 1
+                terrain.WaterWaveSize = 0
+                terrain.WaterWaveSpeed = 0
+
+                -- Remove water material if possible
+                pcall(
+                    function()
+                        terrain:Clear()
+                    end
+                )
+            end
+        end
+    )
+
+    if success then
+        print("[✓] Terrain details destroyed")
+    end
+end
+
+function GraphicsNuke:DestroyAllVisuals()
+    print("[⚡] Starting visual destruction sequence...")
+
+    local stats = {
+        textures = 0,
+        particles = 0,
+        lights = 0,
+        meshes = 0,
+        effects = 0
+    }
+
+    local objects = Workspace:GetDescendants()
+    local totalObjects = #objects
+
+    for i, obj in ipairs(objects) do
+        pcall(
+            function()
+                -- Destroy textures and decals
+                if CONFIG.DESTROY_TEXTURES and (obj:IsA("Decal") or obj:IsA("Texture")) then
+                    -- Destroy particles
+                    obj:Destroy()
+                    stats.textures = stats.textures + 1
+                elseif CONFIG.DESTROY_PARTICLES and (obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam")) then
+                    -- Destroy lights
+                    obj:Destroy()
+                    stats.particles = stats.particles + 1
+                elseif CONFIG.DESTROY_LIGHTS and obj:IsA("Light") then
+                    -- Destroy fire/smoke/sparkles
+                    obj:Destroy()
+                    stats.lights = stats.lights + 1
+                elseif CONFIG.DESTROY_EFFECTS and (obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles")) then
+                    -- Destroy surface appearances
+                    obj:Destroy()
+                    stats.effects = stats.effects + 1
+                elseif obj:IsA("SurfaceAppearance") then
+                    -- Simplify parts
+                    obj:Destroy()
+                    stats.textures = stats.textures + 1
+                elseif obj:IsA("BasePart") then
+                    -- Simplify meshes
+                    obj.Material = Enum.Material.SmoothPlastic
+                    obj.Reflectance = 0
+                    obj.CastShadow = false
+
+                    -- Remove all surface textures
+                    obj.TopSurface = Enum.SurfaceType.Smooth
+                    obj.BottomSurface = Enum.SurfaceType.Smooth
+                    obj.LeftSurface = Enum.SurfaceType.Smooth
+                    obj.RightSurface = Enum.SurfaceType.Smooth
+                    obj.FrontSurface = Enum.SurfaceType.Smooth
+                    obj.BackSurface = Enum.SurfaceType.Smooth
+                elseif obj:IsA("MeshPart") then
+                    -- Remove mesh textures
+                    obj.RenderFidelity = Enum.RenderFidelity.Performance
+                    obj.TextureID = ""
+                    obj.CastShadow = false
+                    stats.meshes = stats.meshes + 1
+                elseif obj:IsA("SpecialMesh") then
+                    -- Destroy SurfaceGui
+                    obj.TextureId = ""
+                elseif obj:IsA("SurfaceGui") then
+                    obj:Destroy()
+                end
+            end
+        )
+
+        -- Yield every 100 objects to prevent lag
+        if i % 100 == 0 then
+            task.wait()
+        end
+    end
+
+    print(
+        string.format(
+            "[✓] Destroyed: %d textures, %d particles, %d lights, %d effects, %d meshes",
+            stats.textures,
+            stats.particles,
+            stats.lights,
+            stats.effects,
+            stats.meshes
+        )
+    )
+end
+
+function GraphicsNuke:NukeAll()
+    self:DestroyLighting()
+    self:DestroyTerrain()
+    self:DestroyAllVisuals()
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- ADVANCED LOD SYSTEM WITH FRUSTUM CULLING
+-- ═══════════════════════════════════════════════════════════════
+
+local LODSystem = {
+    trackedParts = {},
+    culledParts = {},
+    lastUpdate = 0,
+    culledCount = 0,
+    visibleCount = 0
+}
+
+function LODSystem:Initialize()
+    print("[⚡] Initializing advanced LOD system...")
+
+    for _, obj in pairs(Workspace:GetDescendants()) do
+        if obj:IsA("BasePart") and not obj:IsDescendantOf(character) then
+            table.insert(self.trackedParts, obj)
+        end
+    end
+
+    -- Track new objects
+    Workspace.DescendantAdded:Connect(
+        function(obj)
+            if obj:IsA("BasePart") and not obj:IsDescendantOf(character) then
+                table.insert(self.trackedParts, obj)
+
+                -- Immediately optimize new objects
+                pcall(
+                    function()
+                        obj.Material = Enum.Material.SmoothPlastic
+                        obj.CastShadow = false
+
+                        if obj:IsA("MeshPart") then
+                            obj.RenderFidelity = Enum.RenderFidelity.Performance
+                            obj.TextureID = ""
+                        end
+                    end
+                )
+            end
+        end
+    )
+
+    print(string.format("[✓] LOD tracking %d objects", #self.trackedParts))
+end
+
+function LODSystem:Update()
+    local now = tick()
+    if now - self.lastUpdate < CONFIG.LOD_UPDATE_INTERVAL then
+        return
+    end
+    self.lastUpdate = now
+
+    if not humanoidRootPart or not humanoidRootPart.Parent then
+        humanoidRootPart = character:FindFirstChild("HumanoidRootPart")
+        if not humanoidRootPart then
+            return
+        end
+    end
+
+    local cameraPos = camera.CFrame.Position
+    local cameraLook = camera.CFrame.LookVector
+    local charPos = humanoidRootPart.Position
+
+    local culled = 0
+    local visible = 0
+
+    -- Process parts in batches
+    local batchSize = CONFIG.BATCH_PROCESSING and 50 or #self.trackedParts
+    local startIndex = 1
+
+    while startIndex <= #self.trackedParts do
+        local endIndex = math.min(startIndex + batchSize - 1, #self.trackedParts)
+
+        for i = startIndex, endIndex do
+            local part = self.trackedParts[i]
+
+            if part and part.Parent then
+                local partPos = part.Position
+                local distance = (partPos - cameraPos).Magnitude
+
+                -- Distance culling
+                if distance > CONFIG.MAX_RENDER_DISTANCE then
+                    -- Frustum culling (behind camera)
+                    self:CullPart(part)
+                    culled = culled + 1
+                elseif CONFIG.FRUSTUM_CULLING then
+                    local direction = (partPos - cameraPos).Unit
+                    local dot = cameraLook:Dot(direction)
+
+                    if dot < -0.1 then -- Behind camera
+                        self:CullPart(part)
+                        culled = culled + 1
+                    else
+                        self:RestorePart(part)
+                        visible = visible + 1
+                        self:ApplyLOD(part, distance)
+                    end
+                else
+                    self:RestorePart(part)
+                    visible = visible + 1
+                    self:ApplyLOD(part, distance)
+                end
+            else
+                -- Remove invalid parts
+                table.remove(self.trackedParts, i)
+            end
+        end
+
+        startIndex = endIndex + 1
+
+        -- Yield after each batch
+        if CONFIG.BATCH_PROCESSING and startIndex <= #self.trackedParts then
+            task.wait()
+        end
+    end
+
+    self.culledCount = culled
+    self.visibleCount = visible
+end
+
+function LODSystem:CullPart(part)
+    if not self.culledParts[part] then
+        self.culledParts[part] = {
+            transparency = part.Transparency,
+            canCollide = part.CanCollide
+        }
+        part.Transparency = 1
+        part.CanCollide = false
+        part.CanQuery = false
+        part.CanTouch = false
+    end
+end
+
+function LODSystem:RestorePart(part)
+    if self.culledParts[part] then
+        local data = self.culledParts[part]
+        part.Transparency = data.transparency
+        part.CanCollide = data.canCollide
+        part.CanQuery = true
+        self.culledParts[part] = nil
+    end
+end
+
+function LODSystem:ApplyLOD(part, distance)
+    pcall(
+        function()
+            if part:IsA("MeshPart") then
+                if distance < CONFIG.LOD_ULTRA_CLOSE then
+                    part.RenderFidelity = Enum.RenderFidelity.Automatic
+                elseif distance < CONFIG.LOD_CLOSE then
+                    part.RenderFidelity = Enum.RenderFidelity.Performance
+                else
+                    part.RenderFidelity = Enum.RenderFidelity.Performance
+                end
+            end
+
+            -- Disable shadows for distant objects
+            if distance > CONFIG.LOD_CLOSE then
+                part.CastShadow = false
+            end
+        end
+    )
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- PLAYER OPTIMIZATION SYSTEM
+-- ═══════════════════════════════════════════════════════════════
+
+local PlayerOptimizer = {
+    trackedPlayers = {},
+    lastUpdate = 0
+}
+
+function PlayerOptimizer:Initialize()
+    print("[⚡] Initializing player optimization...")
+
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr ~= player then
+            self:TrackPlayer(plr)
+        end
+    end
+
+    Players.PlayerAdded:Connect(
+        function(plr)
+            if plr ~= player then
+                self:TrackPlayer(plr)
+            end
+        end
+    )
+
+    Players.PlayerRemoving:Connect(
+        function(plr)
+            for i, data in ipairs(self.trackedPlayers) do
+                if data.player == plr then
+                    table.remove(self.trackedPlayers, i)
+                    break
+                end
+            end
+        end
+    )
+end
+
+function PlayerOptimizer:TrackPlayer(plr)
+    plr.CharacterAdded:Connect(
+        function(char)
+            wait(0.5)
+            self:OptimizeCharacter(char, plr)
+        end
+    )
+
+    if plr.Character then
+        self:OptimizeCharacter(plr.Character, plr)
+    end
+end
+
+function PlayerOptimizer:OptimizeCharacter(char, plr)
+    -- Nuclear optimization for other players
+    for _, obj in pairs(char:GetDescendants()) do
+        pcall(
+            function()
+                -- Remove accessories
+                if CONFIG.REMOVE_PLAYER_ACCESSORIES and obj:IsA("Accessory") then
+                    -- Remove clothing
+                    obj:Destroy()
+                elseif
+                    CONFIG.REMOVE_PLAYER_CLOTHING and (obj:IsA("Shirt") or obj:IsA("Pants") or obj:IsA("ShirtGraphic"))
+                 then
+                    -- Hide face
+                    obj:Destroy()
+                elseif obj:IsA("Decal") and obj.Name == "face" then
+                    -- Remove particles
+                    obj.Transparency = 1
+                elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
+                    -- Simplify body parts
+                    obj:Destroy()
+                elseif obj:IsA("BasePart") then
+                    obj.Material = Enum.Material.SmoothPlastic
+                    obj.CastShadow = false
+                    obj.Reflectance = 0
+                elseif obj:IsA("MeshPart") then
+                    obj.RenderFidelity = Enum.RenderFidelity.Performance
+                    obj.TextureID = ""
+                    obj.CastShadow = false
+                end
+            end
+        )
+    end
+
+    -- Hide name tags
+    local humanoid = char:FindFirstChildOfClass("Humanoid")
+    if humanoid then
+        humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+        humanoid.HealthDisplayDistance = 0
+        humanoid.NameDisplayDistance = 0
+    end
+
+    table.insert(
+        self.trackedPlayers,
+        {
+            player = plr,
+            character = char,
+            rootPart = char:FindFirstChild("HumanoidRootPart")
+        }
+    )
+end
+
+function PlayerOptimizer:Update()
+    local now = tick()
+    if now - self.lastUpdate < CONFIG.PLAYER_UPDATE_INTERVAL then
+        return
+    end
+    self.lastUpdate = now
+
+    if not humanoidRootPart or not humanoidRootPart.Parent then
+        return
+    end
+
+    local myPos = humanoidRootPart.Position
+
+    for i = #self.trackedPlayers, 1, -1 do
+        local data = self.trackedPlayers[i]
+
+        if not data.character or not data.character.Parent then
+            table.remove(self.trackedPlayers, i)
+        else
+            local root = data.rootPart or data.character:FindFirstChild("HumanoidRootPart")
+
+            if root and root.Parent then
+                local distance = (root.Position - myPos).Magnitude
+
+                -- Distance-based player visibility
+                for _, part in pairs(data.character:GetChildren()) do
+                    if part:IsA("BasePart") then
+                        pcall(
+                            function()
+                                if distance > CONFIG.PLAYER_RENDER_DISTANCE then
+                                    part.Transparency = 1
+                                elseif part.Name ~= "HumanoidRootPart" then
+                                    if distance > CONFIG.PLAYER_RENDER_DISTANCE * 0.7 then
+                                        -- Fade distant players
+                                        if part.Name == "Head" or part.Name:match("Torso") then
+                                            part.Transparency = 0
+                                        else
+                                            part.Transparency = 0.5
+                                        end
+                                    else
+                                        part.Transparency = 0
+                                    end
+                                end
+                            end
+                        )
+                    end
+                end
+            end
+        end
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- MEMORY MANAGEMENT SYSTEM
+-- ═══════════════════════════════════════════════════════════════
+
+local MemoryManager = {
+    lastCleanup = 0,
+    totalCleaned = 0
+}
+
+function MemoryManager:AggressiveCleanup()
+    local now = tick()
+    if now - self.lastCleanup < CONFIG.MEMORY_CLEANUP_INTERVAL then
+        return
+    end
+    self.lastCleanup = now
+
+    print("[🗑️] Running aggressive memory cleanup...")
+
+    local removed = 0
+
+    for _, obj in pairs(Workspace:GetDescendants()) do
+        pcall(
+            function()
+                -- Remove fully transparent non-collidable parts
+                if obj:IsA("BasePart") and obj.Transparency >= 0.99 and not obj.CanCollide then
+                    -- Remove empty models
+                    obj:Destroy()
+                    removed = removed + 1
+                elseif obj:IsA("Model") and #obj:GetChildren() == 0 then
+                    -- Remove old debris
+                    obj:Destroy()
+                    removed = removed + 1
+                elseif obj:GetAttribute("Debris") or obj.Name:lower():match("debris") then
+                    obj:Destroy()
+                    removed = removed + 1
+                end
+            end
+        )
+    end
+
+    self.totalCleaned = self.totalCleaned + removed
+
+    -- Force garbage collection
+    wait(0.1)
+
+    print(
+        string.format(
+            "[✓] Cleaned %d objects | Total: %d | Memory: %.1fMB",
+            removed,
+            self.totalCleaned,
+            PerformanceMonitor.memory
+        )
+    )
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- AUTO QUALITY ADJUSTMENT SYSTEM
+-- ═══════════════════════════════════════════════════════════════
+
+local QualityManager = {
+    lastCheck = 0,
+    currentLevel = 2,
+    adjustments = 0
+}
+
+function QualityManager:AutoAdjust()
+    if not CONFIG.AUTO_QUALITY_ADJUST then
+        return
+    end
+
+    local now = tick()
+    if now - self.lastCheck < CONFIG.QUALITY_ADJUST_INTERVAL then
+        return
+    end
+    self.lastCheck = now
+
+    local avgFps = PerformanceMonitor:GetAverageFPS()
+
+    if avgFps < CONFIG.TARGET_FPS * 0.6 then
+        -- Severe performance issues - reduce quality aggressively
+        if CONFIG.MAX_RENDER_DISTANCE > 50 then
+            CONFIG.MAX_RENDER_DISTANCE = CONFIG.MAX_RENDER_DISTANCE * 0.7
+            CONFIG.PLAYER_RENDER_DISTANCE = CONFIG.PLAYER_RENDER_DISTANCE * 0.7
+            self.adjustments = self.adjustments + 1
+            print(
+                string.format(
+                    "[⚠️] Performance critical! Reduced render distance to %d (FPS: %.1f)",
+                    CONFIG.MAX_RENDER_DISTANCE,
+                    avgFps
+                )
+            )
+        end
+    elseif avgFps < CONFIG.TARGET_FPS * 0.8 then
+        -- Mild performance issues
+        if CONFIG.MAX_RENDER_DISTANCE > 60 then
+            CONFIG.MAX_RENDER_DISTANCE = CONFIG.MAX_RENDER_DISTANCE * 0.9
+            CONFIG.PLAYER_RENDER_DISTANCE = CONFIG.PLAYER_RENDER_DISTANCE * 0.9
+            self.adjustments = self.adjustments + 1
+            print(
+                string.format(
+                    "[⚠️] Performance low. Reduced render distance to %d (FPS: %.1f)",
+                    CONFIG.MAX_RENDER_DISTANCE,
+                    avgFps
+                )
+            )
+        end
+    elseif avgFps > CONFIG.TARGET_FPS * 1.3 and self.currentLevel < 4 then
+        -- Performance is good - can increase quality slightly
+        if CONFIG.MAX_RENDER_DISTANCE < 150 then
+            CONFIG.MAX_RENDER_DISTANCE = math.min(CONFIG.MAX_RENDER_DISTANCE * 1.1, 150)
+            CONFIG.PLAYER_RENDER_DISTANCE = math.min(CONFIG.PLAYER_RENDER_DISTANCE * 1.1, 200)
+            print(
+                string.format(
+                    "[✓] Performance excellent! Increased render distance to %d (FPS: %.1f)",
+                    CONFIG.MAX_RENDER_DISTANCE,
+                    avgFps
+                )
+            )
+        end
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- FPS UNLOCKER
+-- ═══════════════════════════════════════════════════════════════
+
+local function UnlockFPS()
+    if CONFIG.FPS_UNLOCKER then
+        local success =
+            pcall(
+            function()
+                setfpscap = setfpscap or set_fps_cap or setfpslimit
+                if setfpscap then
+                    setfpscap(999)
+                    print("[✓] FPS unlocked to 999")
+                else
+                    print("[!] FPS unlocker not available on this executor")
+                end
+            end
+        )
+
+        if not success then
+            print("[!] FPS unlocker failed")
+        end
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- PERFORMANCE UI
+-- ═══════════════════════════════════════════════════════════════
+
+local function CreatePerformanceUI()
+    local success =
+        pcall(
+        function()
+            local screenGui = Instance.new("ScreenGui")
+            screenGui.Name = "NuclearPerformanceUI"
+            screenGui.ResetOnSpawn = false
+            screenGui.IgnoreGuiInset = true
+            screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+            -- Try to parent to CoreGui first, fallback to PlayerGui
+            local parentSuccess =
+                pcall(
+                function()
+                    screenGui.Parent = CoreGui
+                end
+            )
+
+            if not parentSuccess then
+                screenGui.Parent = player:WaitForChild("PlayerGui")
+            end
+
+            local frame = Instance.new("Frame")
+            frame.Name = "StatsFrame"
+            frame.Size = UDim2.new(0, 220, 0, 180)
+            frame.Position = UDim2.new(0, 10, 0, 10)
+            frame.BackgroundColor3 = Color3.fromRGB(15, 15, 15)
+            frame.BackgroundTransparency = 0.15
+            frame.BorderSizePixel = 0
+            frame.Parent = screenGui
+
+            local corner = Instance.new("UICorner")
+            corner.CornerRadius = UDim.new(0, 12)
+            corner.Parent = frame
+
+            local stroke = Instance.new("UIStroke")
+            stroke.Color = Color3.fromRGB(255, 50, 50)
+            stroke.Thickness = 2
+            stroke.Parent = frame
+
+            -- Title
+            local title = Instance.new("TextLabel")
+            title.Size = UDim2.new(1, -10, 0, 30)
+            title.Position = UDim2.new(0, 5, 0, 5)
+            title.BackgroundTransparency = 1
+            title.Text = "⚡ NUCLEAR MODE ⚡"
+            title.TextColor3 = Color3.fromRGB(255, 50, 50)
+            title.TextSize = 18
+            title.Font = Enum.Font.GothamBold
+            title.Parent = frame
+
+            -- Stats labels
+            local labels = {}
+            local stats = {
+                {text = "FPS: --", color = Color3.new(1, 1, 1)},
+                {text = "Ping: --ms", color = Color3.new(1, 1, 1)},
+                {text = "Memory: --MB", color = Color3.new(1, 1, 1)},
+                {text = "Culled: --", color = Color3.new(1, 1, 1)},
+                {text = "Players: --", color = Color3.new(1, 1, 1)},
+                {text = "Render: --", color = Color3.new(1, 1, 1)}
+            }
+
+            for i, stat in ipairs(stats) do
+                local label = Instance.new("TextLabel")
+                label.Size = UDim2.new(1, -10, 0, 22)
+                label.Position = UDim2.new(0, 5, 0, 30 + (i * 24))
+                label.BackgroundTransparency = 1
+                label.Text = stat.text
+                label.TextColor3 = stat.color
+                label.TextSize = 14
+                label.Font = Enum.Font.Gotham
+                label.TextXAlignment = Enum.TextXAlignment.Left
+                label.Parent = frame
+                table.insert(labels, label)
+            end
+
+            -- Update loop
+            task.spawn(
+                function()
+                    while task.wait(0.5) do
+                        pcall(
+                            function()
+                                if not screenGui.Parent then
+                                    return
+                                end
+
+                                -- FPS
+                                local fps = PerformanceMonitor.fps
+                                labels[1].Text = string.format("FPS: %d", math.floor(fps))
+                                labels[1].TextColor3 =
+                                    fps > 40 and Color3.fromRGB(0, 255, 0) or fps > 25 and Color3.fromRGB(255, 255, 0) or
+                                    Color3.fromRGB(255, 0, 0)
+
+                                -- Ping
+                                local ping = PerformanceMonitor.ping
+                                labels[2].Text = string.format("Ping: %dms", math.floor(ping))
+                                labels[2].TextColor3 =
+                                    ping < 100 and Color3.fromRGB(0, 255, 0) or
+                                    ping < 200 and Color3.fromRGB(255, 255, 0) or
+                                    Color3.fromRGB(255, 0, 0)
+
+                                -- Memory
+                                labels[3].Text = string.format("Memory: %.1fMB", PerformanceMonitor.memory)
+
+                                -- Culled objects
+                                labels[4].Text = string.format("Culled: %d", LODSystem.culledCount)
+
+                                -- Players
+                                labels[5].Text = string.format("Players: %d", #PlayerOptimizer.trackedPlayers)
+
+                                -- Render distance
+                                labels[6].Text = string.format("Render: %d", math.floor(CONFIG.MAX_RENDER_DISTANCE))
+                            end
+                        )
+                    end
+                end
+            )
+
+            print("[✓] Performance UI created")
+        end
+    )
+
+    if not success then
+        warn("[!] Could not create UI")
+    end
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- NETWORK OPTIMIZATION
+-- ═══════════════════════════════════════════════════════════════
+
+local function OptimizeNetwork()
+    pcall(
+        function()
+            settings().Network.IncomingReplicationLag = 0
+            settings().Physics.AllowSleep = true
+            settings().Physics.ThrottleAdjustTime = 0.1
+        end
+    )
+    print("[✓] Network settings optimized")
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- CONTINUOUS MONITORING
+-- ═══════════════════════════════════════════════════════════════
+
+local function StartMonitoring()
+    -- Main update loop
+    RunService.Heartbeat:Connect(
+        function()
+            PerformanceMonitor:Update()
+        end
+    )
+
+    -- LOD update loop
+    task.spawn(
+        function()
+            while task.wait(CONFIG.LOD_UPDATE_INTERVAL) do
+                pcall(
+                    function()
+                        LODSystem:Update()
+                    end
+                )
+            end
+        end
+    )
+
+    -- Player optimization loop
+    task.spawn(
+        function()
+            while task.wait(CONFIG.PLAYER_UPDATE_INTERVAL) do
+                pcall(
+                    function()
+                        PlayerOptimizer:Update()
+                    end
+                )
+            end
+        end
+    )
+
+    -- Memory cleanup loop
+    task.spawn(
+        function()
+            while task.wait(CONFIG.MEMORY_CLEANUP_INTERVAL) do
+                pcall(
+                    function()
+                        MemoryManager:AggressiveCleanup()
+                    end
+                )
+            end
+        end
+    )
+
+    -- Quality adjustment loop
+    task.spawn(
+        function()
+            while task.wait(CONFIG.QUALITY_ADJUST_INTERVAL) do
+                pcall(
+                    function()
+                        QualityManager:AutoAdjust()
+                    end
+                )
+            end
+        end
+    )
+
+    print("[✓] All monitoring systems active")
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- INITIALIZATION SEQUENCE
+-- ═══════════════════════════════════════════════════════════════
+
+local function Initialize()
+    print("\n[INIT] Starting nuclear optimization sequence...\n")
+
+    -- Step 1: Graphics destruction
+    print("[1/9] Destroying graphics...")
+    GraphicsNuke:NukeAll()
+    task.wait(0.5)
+
+    -- Step 2: Network optimization
+    print("[2/9] Optimizing network...")
+    OptimizeNetwork()
+    task.wait(0.2)
+
+    -- Step 3: FPS unlocker
+    print("[3/9] Unlocking FPS...")
+    UnlockFPS()
+    task.wait(0.2)
+
+    -- Step 4: LOD system
+    print("[4/9] Initializing LOD system...")
+    LODSystem:Initialize()
+    task.wait(0.5)
+
+    -- Step 5: Player optimization
+    print("[5/9] Setting up player optimization...")
+    PlayerOptimizer:Initialize()
+    task.wait(0.3)
+
+    -- Step 6: Performance UI
+    print("[6/9] Creating performance UI...")
+    CreatePerformanceUI()
+    task.wait(0.2)
+
+    -- Step 7: Start monitoring
+    print("[7/9] Starting monitoring systems...")
+    StartMonitoring()
+    task.wait(0.2)
+
+    -- Step 8: Initial cleanup
+    print("[8/9] Running initial cleanup...")
+    MemoryManager:AggressiveCleanup()
+    task.wait(0.3)
+
+    -- Step 9: Character tracking
+    print("[9/9] Setting up character tracking...")
+    player.CharacterAdded:Connect(
+        function(char)
+            character = char
+            humanoidRootPart = char:WaitForChild("HumanoidRootPart")
+            print("[✓] Character updated")
+        end
+    )
+
+    print("\n╔═══════════════════════════════════════════════════════════╗")
+    print("║          NUCLEAR MODE FULLY ACTIVATED!                   ║")
+    print("║     All systems operational - Maximum FPS mode            ║")
+    print("╚═══════════════════════════════════════════════════════════╝\n")
+
+    -- Print final stats
+    task.wait(2)
+    print(
+        string.format(
+            [[
+[STATS]
+- Tracking %d parts for LOD
+- Monitoring %d players
+- Target FPS: %d
+- Render Distance: %d studs
+- Device: %s
+    ]],
+            #LODSystem.trackedParts,
+            #PlayerOptimizer.trackedPlayers,
+            CONFIG.TARGET_FPS,
+            CONFIG.MAX_RENDER_DISTANCE,
+            deviceType
+        )
+    )
+end
+
+-- ═══════════════════════════════════════════════════════════════
+-- START OPTIMIZER
+-- ═══════════════════════════════════════════════════════════════
+
+task.spawn(
+    function()
+        local success, err = pcall(Initialize)
+        if not success then
+            warn("[ERROR] Initialization failed:", err)
+        end
+    end
+)
